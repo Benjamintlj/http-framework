@@ -1,12 +1,16 @@
 package inbound_test
 
 import (
+	"bytes"
+	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"regexp"
+	"strings"
 	"testing"
 
 	rw "github.com/Benjamintlj/http-framework/inbound"
+	"github.com/Benjamintlj/http-framework/logger"
 )
 
 func TestCorrelationID(t *testing.T) {
@@ -44,5 +48,23 @@ func TestCorrelationID(t *testing.T) {
 				t.Errorf("response header = %q, want %q", responseID, got)
 			}
 		})
+	}
+}
+
+func TestCorrelationIDLogger(t *testing.T) {
+	var output bytes.Buffer
+	previous := slog.Default()
+	slog.SetDefault(slog.New(slog.NewJSONHandler(&output, nil)))
+	t.Cleanup(func() { slog.SetDefault(previous) })
+
+	handler := rw.New(rw.CorrelationID).Handler(func(w rw.ResponseWriter, r *http.Request) rw.Response {
+		logger.FromContext(r.Context()).Info("inside handler")
+		return rw.OK()
+	})
+	req := httptest.NewRequest(http.MethodGet, "/", nil)
+	req.Header.Set(rw.CorrelationIDHeader, "example-id")
+	handler.ServeHTTP(httptest.NewRecorder(), req)
+	if !strings.Contains(output.String(), `"correlation_id":"example-id"`) {
+		t.Fatalf("logger missing correlation ID: %s", output.String())
 	}
 }

@@ -5,6 +5,7 @@ import (
 	"log"
 	"net/http"
 
+	"github.com/Benjamintlj/http-framework/logger"
 	"github.com/google/uuid"
 )
 
@@ -28,6 +29,7 @@ func CorrelationID(next HandlerFunc) HandlerFunc {
 		r.Header.Set(CorrelationIDHeader, id)
 		w.Header().Set(CorrelationIDHeader, id)
 		ctx := context.WithValue(r.Context(), correlationIDKey{}, id)
+		ctx = logger.AddValue(ctx, "correlation_id", id)
 		return next(w, r.WithContext(ctx))
 	}
 }
