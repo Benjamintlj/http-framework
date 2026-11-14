@@ -58,7 +58,7 @@ func TestCorrelationIDLogger(t *testing.T) {
 	t.Cleanup(func() { slog.SetDefault(previous) })
 
 	handler := rw.New(rw.CorrelationID).Handler(func(w rw.ResponseWriter, r *http.Request) rw.Response {
-		logger.FromContext(r.Context()).Info("inside handler")
+		logger.Info(r.Context(), "inside handler")
 		return rw.OK()
 	})
 	req := httptest.NewRequest(http.MethodGet, "/", nil)
